@@ -7,7 +7,7 @@ Open it here: https://nitho-git.github.io/film_look_editor/
 - **Private by design:** photos are processed in the browser and never uploaded.
 - **RAW:** uses the camera picture stored in the file. DNG files can also be developed from the sensor data (uncompressed and lossless DNG only).
 - **Adjustments:** overall strength, tone, film colour, local adjustment, vignette and grain. All apply to every open photo.
-- **Saving:** JPEG or PNG. Several photos are saved together as a ZIP file. Phones and tablets save at up to 16 megapixels.
+- **Saving:** JPEG or PNG, as single pictures or as one ZIP file. On phones, single pictures open in the share menu, so they can go straight to the photo library. Phones and tablets save at up to 16 megapixels.
 
 ## Files
 
