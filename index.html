@@ -51,11 +51,11 @@ select{font:16px/1.2 inherit;font-family:inherit;min-height:46px;width:100%;padd
 </style>
 <section id="panel" aria-label="Adjustments">
 <div class="sel"><label for="c-src">RAW source</label><select id="c-src"><option value="cam">Camera picture stored in the RAW</option><option value="dev">Develop sensor data (DNG only)</option></select></div>
-<div class="sel"><label for="c-fmt">Save as</label><select id="c-fmt"><option value="image/jpeg">JPEG, high quality</option><option value="image/png">PNG, lossless</option></select></div>
+<div class="sel"><label for="c-fmt">Save as</label><select id="c-fmt"><option value="image/png">PNG, lossless</option><option value="image/jpeg">JPEG, high quality</option></select></div>
 <div class="sel"><label for="c-out">Several photos</label><select id="c-out"><option value="single">Save as single pictures</option><option value="zip">Save as one ZIP file</option></select></div>
 <div class="row"><label for="s-all">Overall strength</label><output id="o-all"></output><input id="s-all" type="range" min="0" max="200" list="mid" value="100"></div>
 <div class="row"><label for="s-tone">Tone and contrast</label><output id="o-tone"></output><input id="s-tone" type="range" min="0" max="200" list="mid" value="100"></div>
-<div class="row"><label for="s-film">Film colour</label><output id="o-film"></output><input id="s-film" type="range" min="0" max="200" list="mid" value="100"></div>
+<div class="row"><label for="s-film">Film colour</label><output id="o-film"></output><input id="s-film" type="range" min="0" max="200" list="mid" value="200"></div>
 <div class="row"><label for="s-loc">Local adjustment</label><output id="o-loc"></output><input id="s-loc" type="range" min="0" max="200" list="mid" value="100"></div>
 <div class="row"><label for="s-vig">Vignette</label><output id="o-vig"></output><input id="s-vig" type="range" min="0" max="200" value="100" list="mid"></div>
 <div class="row"><label for="s-grain">Grain</label><output id="o-grain"></output><input id="s-grain" type="range" min="0" max="200" list="mid" value="0"></div>
@@ -310,18 +310,19 @@ function zip(files){ // stored entries: JPEG and PNG do not shrink further
 }
 // Share menu: on iPhone and Android it can put pictures straight into the photo library.
 // It only opens from a tap, so finished pictures wait in a panel with their own buttons.
-const TOUCH=matchMedia('(pointer:coarse)').matches,GROUP=10;let ready=[],at=0;
+const TOUCH=matchMedia('(pointer:coarse)').matches,GROUP=10,GROUPBYTES=1e8;let ready=[],at=0;
 const canShare=fs=>{try{return TOUCH&&!dl&&!!navigator.canShare?.({files:fs})}catch(e){return false}};
 async function share(fs){try{await navigator.share({files:fs});return'ok'}catch(e){return e?.name==='AbortError'?'closed':'failed'}}
 function clearReady(){ready=[];at=0;$('done').hidden=true;$('d-list').replaceChildren()}
-function groupLabel(){const n=ready.length,e=Math.min(n,at+GROUP);$('d-all').hidden=n<2;$('d-all').textContent=at>=n?'Save all again':n<=GROUP?`Save all ${n} pictures`:`Save pictures ${at+1} to ${e} of ${n}`}
+function groupEnd(){let e=at,b=0;while(e<ready.length&&e-at<GROUP&&(e===at||b+ready[e].size<=GROUPBYTES))b+=ready[e++].size;return e}
+function groupLabel(){const n=ready.length,e=groupEnd();$('d-all').hidden=n<2;$('d-all').textContent=at>=n?'Save all again':at===0&&e===n?`Save all ${n} pictures`:e===at+1?`Save picture ${e} of ${n}`:`Save pictures ${at+1} to ${e} of ${n}`}
 function showReady(files){
   ready=files;at=0;$('d-text').textContent=(files.length>1?`${files.length} pictures are ready.`:'Your picture is ready.')+' Tap to save, then choose the save image option in the share menu.';
   $('d-list').replaceChildren(...files.map(f=>{const b=document.createElement('button'),n=document.createElement('span'),t=document.createElement('b');n.textContent=f.name;t.textContent='Save';b.append(n,t);
     b.onclick=async()=>{const x=await share([f]);if(x==='ok')t.textContent='Done';else if(x==='failed')give(f,f.name)};return b}));
   groupLabel();$('done').hidden=false;$('done').scrollIntoView({block:'center'});
 }
-$('d-all').onclick=async()=>{if(at>=ready.length)at=0;const g=ready.slice(at,at+GROUP),x=await share(g);
+$('d-all').onclick=async()=>{if(at>=ready.length)at=0;const g=ready.slice(at,groupEnd()),x=await share(g);
   if(x==='ok'){at+=g.length;groupLabel();say(at>=ready.length?'All pictures were handed to the share menu.':'Continue with the next group.')}
   else if(x==='failed')say('The share menu did not accept these pictures together. Save them one by one below.')};
 async function give(blob,fn){
